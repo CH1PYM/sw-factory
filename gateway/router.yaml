@@ -1,0 +1,40 @@
+supergraph:
+  listen: 0.0.0.0:4000
+  introspection: true # v produkci vypnout
+sandbox:
+  enabled: true # http://localhost:4000, v produkci vypnout
+homepage:
+  enabled: false
+health_check:
+  listen: 0.0.0.0:8088
+
+headers:
+  all:
+    request:
+      operations:
+        # Token ověřuje každá služba sama, gateway ho jen předává.
+        - propagate:
+            named: authorization
+
+# Služby interní chyby samy skrývají, propouští jen vlastní kódy.
+include_subgraph_errors:
+  all: true
+
+traffic_shaping:
+  router:
+    timeout: 5s
+  all:
+    timeout: 2s
+
+telemetry:
+  exporters:
+    tracing:
+      common:
+        service_name: gateway
+        sampler: ${env.TRACE_SAMPLING:-1.0} # rozhodnutí gateway služby přebírají
+      propagation:
+        trace_context: true
+      otlp:
+        enabled: true
+        endpoint: http://observability:4317
+        protocol: grpc

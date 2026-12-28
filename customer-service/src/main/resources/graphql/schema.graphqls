@@ -1,0 +1,30 @@
+extend schema @link(url: "https://specs.apollo.dev/federation/v2.7", import: ["@key"])
+
+type Query {
+    "Zákazník přihlášeného uživatele, null před registrací."
+    me: Customer
+}
+
+type Mutation {
+    registerCustomer(input: RegisterCustomerInput!): Customer!
+}
+
+type Customer @key(fields: "id") {
+    id: ID!
+    firstName: String!
+    lastName: String!
+    email: String!
+    status: CustomerStatus!
+}
+
+enum CustomerStatus {
+    ACTIVE
+    SUSPENDED
+    TERMINATED
+}
+
+input RegisterCustomerInput {
+    firstName: String!
+    lastName: String!
+    email: String!
+}

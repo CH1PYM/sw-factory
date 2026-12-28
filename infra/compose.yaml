@@ -1,0 +1,139 @@
+# Celý systém na jednom počítači. Hesla jsou jen pro lokální vývoj, porty jsou dostupné jen z něj.
+name: selfcare
+
+x-service-env: &service-env
+  SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  # iss v tokenu je adresa pro prohlížeč, klíče si služba stahuje vnitřní sítí.
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/selfcare
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/selfcare/protocol/openid-connect/certs
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES: selfcare-api
+  MANAGEMENT_TRACING_SAMPLING_PROBABILITY: ${TRACE_SAMPLING:-1.0}
+  MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: http://observability:4318/v1/traces
+  MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED: "true"
+  MANAGEMENT_OTLP_METRICS_EXPORT_URL: http://observability:4318/v1/metrics
+  MANAGEMENT_OTLP_METRICS_EXPORT_STEP: 10s
+
+x-kafka-only: &kafka-only
+  kafka: { condition: service_healthy }
+
+x-db-and-kafka: &db-and-kafka
+  postgres: { condition: service_healthy }
+  kafka: { condition: service_healthy }
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - ./postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports: ["127.0.0.1:5433:5432"]
+    healthcheck:
+      # -h: při prvním startu dočasný server poslouchá jen na socketu a ještě nemá databáze.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      retries: 30
+
+  kafka:
+    image: apache/kafka:4.1.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # Kafka klientovi řekne, na jaké adrese má pokračovat. Kontejnery a počítač potřebují každý jinou.
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,HOST://:29092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT,HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # Topic smí vzniknout jen záměrně, ne překlepem v názvu.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    ports: ["127.0.0.1:29092:29092"]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    command: start-dev --import-realm
+    environment:
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    volumes:
+      - ./keycloak-realm.json:/opt/keycloak/data/import/realm.json:ro
+    ports: ["127.0.0.1:8180:8080"]
+
+  customer-service:
+    build:
+      context: ../customer-service/build/libs
+      dockerfile: ../../../infra/Dockerfile
+    environment:
+      <<: *service-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/customer
+      SPRING_DATASOURCE_USERNAME: customer
+      SPRING_DATASOURCE_PASSWORD: customer
+    ports: ["127.0.0.1:8084:8084"]
+    mem_limit: 768m
+    depends_on: *db-and-kafka
+
+  order-service:
+    build:
+      context: ../order-service/build/libs
+      dockerfile: ../../../infra/Dockerfile
+    environment:
+      <<: *service-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/orders
+      SPRING_DATASOURCE_USERNAME: orders
+      SPRING_DATASOURCE_PASSWORD: orders
+    ports: ["127.0.0.1:8082:8082"]
+    mem_limit: 768m
+    depends_on: *db-and-kafka
+
+  usage-service:
+    build:
+      context: ../usage-service/build/libs
+      dockerfile: ../../../infra/Dockerfile
+    environment:
+      <<: *service-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/usage
+      SPRING_DATASOURCE_USERNAME: usage
+      SPRING_DATASOURCE_PASSWORD: usage
+    ports: ["127.0.0.1:8083:8083"]
+    mem_limit: 768m
+    depends_on: *db-and-kafka
+
+  network-simulator:
+    build:
+      context: ../network-simulator/build/libs
+      dockerfile: ../../../infra/Dockerfile
+    environment:
+      <<: *service-env
+      SIMULATOR_USAGE_PER_SECOND: ${USAGE_PER_SECOND:-10}
+      SIMULATOR_SYNTHETIC_SUBSCRIPTIONS: ${SYNTHETIC_SUBSCRIPTIONS:-0}
+      SIMULATOR_REJECT_PERCENT: ${REJECT_PERCENT:-0}
+    ports: ["127.0.0.1:8090:8090"]
+    mem_limit: 768m
+    depends_on: *kafka-only
+
+  gateway:
+    image: ghcr.io/apollographql/router:v2.19.2
+    command: --config /config/router.yaml --supergraph /config/supergraph.graphql
+    environment:
+      APOLLO_TELEMETRY_DISABLED: "true"
+      TRACE_SAMPLING: ${TRACE_SAMPLING:-1.0}
+    volumes:
+      - ../gateway/router.yaml:/config/router.yaml:ro
+      - ../gateway/supergraph.graphql:/config/supergraph.graphql:ro
+    ports: ["127.0.0.1:4000:4000"]
+
+  observability:
+    image: grafana/otel-lgtm:0.44.0
+    ports: ["127.0.0.1:3000:3000"]

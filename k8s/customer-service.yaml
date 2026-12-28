@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: customer-service
+spec:
+  selector:
+    matchLabels: { app: customer-service }
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  template:
+    metadata:
+      labels: { app: customer-service }
+    spec:
+      terminationGracePeriodSeconds: 45 # dokončí rozdělané požadavky a opustí consumer group
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: app
+          image: ghcr.io/example/customer-service:latest # CI nahradí značkou commitu
+          ports: [{ containerPort: 8084 }]
+          envFrom:
+            - configMapRef: { name: selfcare }
+            - secretRef: { name: customer-service } # SPRING_DATASOURCE_URL, _USERNAME, _PASSWORD
+          resources:
+            requests: { cpu: 500m, memory: 768Mi }
+            limits: { memory: 768Mi } # limit na CPU chybí schválně, zpomaloval by start a GC
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8084 }
+            periodSeconds: 3
+            failureThreshold: 40
+          livenessProbe: # selže → restart, proto nesmí záviset na databázi
+            httpGet: { path: /actuator/health/liveness, port: 8084 }
+          readinessProbe: # selže → jen nedostává provoz
+            httpGet: { path: /actuator/health/readiness, port: 8084 }
+            periodSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: customer-service
+spec:
+  selector: { app: customer-service }
+  ports: [{ port: 8084 }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: customer-service
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels: { app: customer-service }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: customer-service
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: customer-service }
+  minReplicas: 3
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } }

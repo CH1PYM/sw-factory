@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: usage-service
+spec:
+  selector:
+    matchLabels: { app: usage-service }
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  template:
+    metadata:
+      labels: { app: usage-service }
+    spec:
+      terminationGracePeriodSeconds: 45 # dokončí rozdělané požadavky a opustí consumer group
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: app
+          image: ghcr.io/example/usage-service:latest # CI nahradí značkou commitu
+          ports: [{ containerPort: 8083 }]
+          envFrom:
+            - configMapRef: { name: selfcare }
+            - secretRef: { name: usage-service } # SPRING_DATASOURCE_URL, _USERNAME, _PASSWORD
+          resources:
+            requests: { cpu: 500m, memory: 768Mi }
+            limits: { memory: 768Mi } # limit na CPU chybí schválně, zpomaloval by start a GC
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8083 }
+            periodSeconds: 3
+            failureThreshold: 40
+          livenessProbe: # selže → restart, proto nesmí záviset na databázi
+            httpGet: { path: /actuator/health/liveness, port: 8083 }
+          readinessProbe: # selže → jen nedostává provoz
+            httpGet: { path: /actuator/health/readiness, port: 8083 }
+            periodSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: usage-service
+spec:
+  selector: { app: usage-service }
+  ports: [{ port: 8083 }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: usage-service
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels: { app: usage-service }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: usage-service
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: usage-service }
+  minReplicas: 2
+  # 4 instance × 3 vlákna = 12 partitions topicu usage.recorded.v1.
+  maxReplicas: 4
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } }

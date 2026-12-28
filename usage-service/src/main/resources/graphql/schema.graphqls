@@ -1,0 +1,15 @@
+extend schema @link(url: "https://specs.apollo.dev/federation/v2.7", import: ["@key"])
+
+"Službu vlastní order-service, tady k ní jen přidáváme spotřebu."
+type MobileSubscription @key(fields: "id") {
+    id: ID!
+    "Může chybět. Výpadek spotřeby nesmí shodit celý přehled."
+    usage: Usage
+}
+
+"Spotřeba dat v aktuálním měsíci."
+type Usage {
+    usedMb: Int!
+    limitMb: Int!
+    remainingMb: Int!
+}

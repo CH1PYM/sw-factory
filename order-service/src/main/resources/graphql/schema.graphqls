@@ -1,0 +1,62 @@
+extend schema @link(url: "https://specs.apollo.dev/federation/v2.7", import: ["@key"])
+
+type Query {
+    tariffs: [Tariff!]!
+    order(id: ID!): Order
+}
+
+type Mutation {
+    "Objedná novou službu. Výsledek je hned PENDING, aktivace běží na pozadí."
+    orderSubscription(input: OrderSubscriptionInput!): Order!
+    changeTariff(input: ChangeTariffInput!): Order!
+}
+
+"Zákazníka vlastní customer-service, tady k němu jen přidáváme služby."
+type Customer @key(fields: "id") {
+    id: ID!
+    subscriptions: [MobileSubscription!]!
+}
+
+type MobileSubscription @key(fields: "id") {
+    id: ID!
+    phoneNumber: String!
+    tariff: Tariff!
+}
+
+type Tariff {
+    code: ID!
+    name: String!
+    monthlyPriceCzk: String!
+    dataLimitMb: Int!
+}
+
+type Order {
+    id: ID!
+    type: OrderType!
+    status: OrderStatus!
+    subscriptionId: ID!
+    rejectionReason: String
+}
+
+enum OrderType {
+    NEW_SUBSCRIPTION
+    CHANGE_TARIFF
+}
+
+enum OrderStatus {
+    PENDING
+    COMPLETED
+    REJECTED
+}
+
+input OrderSubscriptionInput {
+    "Vygeneruje klient. Při opakování pošle stejné a dostane původní objednávku."
+    requestId: ID!
+    tariffCode: ID!
+}
+
+input ChangeTariffInput {
+    requestId: ID!
+    subscriptionId: ID!
+    tariffCode: ID!
+}

@@ -1,0 +1,14 @@
+{
+  "name": "gateway",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "compose": "node compose-supergraph.mjs",
+    "check": "node compose-supergraph.mjs --check"
+  },
+  "dependencies": {
+    "@apollo/composition": "2.14.5",
+    "@apollo/federation-internals": "2.14.5",
+    "graphql": "16.15.0"
+  }
+}

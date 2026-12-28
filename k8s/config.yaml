@@ -1,0 +1,14 @@
+# Adresy jsou ukázkové. Hesla sem nepatří, ta jsou v Secretech ze správce tajemství.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: selfcare
+data:
+  SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka-bootstrap:9092
+  KAFKA_TOPIC_REPLICAS: "3"
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: https://login.example.com/realms/selfcare
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES: selfcare-api
+  MANAGEMENT_TRACING_SAMPLING_PROBABILITY: "0.05"
+  MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: http://otel-collector:4318/v1/traces
+  MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED: "true"
+  MANAGEMENT_OTLP_METRICS_EXPORT_URL: http://otel-collector:4318/v1/metrics
