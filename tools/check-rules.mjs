@@ -47,6 +47,47 @@ forbid(/(image:|FROM)\s+\S+:latest\b/, (f) => /^(infra|\.github)\//.test(f), "im
 
 forbid(/uses:\s+\S+@(?![0-9a-f]{40}\b)/, (f) => f.startsWith(".github/"), "akce bez pevné verze. Značku může autor přesunout, uveď celý commit a značku do komentáře.");
 
+// Stavba kódu. Kdo koho smí používat: balíček vpravo nesmí znát balíček vlevo, jinak vznikne kruh.
+const packages = {
+  "customer-service": { customer: ["outbox"], outbox: [] },
+  "order-service": {
+    order: ["subscription", "customer", "messaging", "outbox"],
+    customer: ["messaging"],
+    subscription: [],
+    messaging: [],
+    outbox: [],
+  },
+};
+for (const file of files.filter(mainCode)) {
+  const [service, , , , , , , ...path] = file.split("/"); // <služba>/src/main/kotlin/cz/example/<kořen>/…
+  const own = path.length > 1 ? path[0] : null;
+  const allowed = packages[service];
+  if (own && !allowed?.[own]) {
+    report(file, `nový balíček ${own}. Zapiš ho do packages v tools/check-rules.mjs i s tím, co smí používat, a změnu zdůvodni v úkolu.`);
+    continue;
+  }
+  if (!own) continue;
+  read(file).split("\n").forEach((line, i) => {
+    const used = line.match(/^import cz\.example\.\w+\.(\w+)\./)?.[1];
+    if (used && used !== own && !allowed[own].includes(used)) {
+      report(`${file}:${i + 1}`, `balíček ${own} nesmí používat ${used}. Přesuň kód tam, kam patří, nebo předej hodnotu parametrem.`);
+    }
+  });
+}
+
+const controller = (f) => mainCode(f) && f.endsWith("Controller.kt");
+forbid(/^import .*\.(JdbcClient|JdbcTemplate|TransactionTemplate|Transactional|KafkaListener|Outbox)$/, controller,
+  "controller jen převádí GraphQL na volání. Databázi, transakce a události přesuň do služby nebo úložiště.");
+
+forbid(/^import .*\.(RestClient|RestTemplate|WebClient|HttpClient|HttpServiceProxyFactory)$/, mainCode,
+  "přímé volání po síti. Data z jiné služby dostaneš událostí, viz known_customer v order-service.");
+
+const MAX_LINES = 200;
+for (const file of files.filter(mainCode)) {
+  const lines = read(file).split("\n").length;
+  if (lines > MAX_LINES) report(file, `${lines} řádků, nejvýš ${MAX_LINES}. Rozděl soubor podle odpovědnosti, ne na náhodné kusy.`);
+}
+
 const outbox = (service, pkg) => ["Outbox.kt", "OutboxRelay.kt", "OutboxMetrics.kt"].map((name) => ({ name, file: `${service}/src/main/kotlin/cz/example/${pkg}/outbox/${name}` }));
 const copies = outbox("order-service", "order");
 outbox("customer-service", "customer_service").forEach(({ file }, i) => {

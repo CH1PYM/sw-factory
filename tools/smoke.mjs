@@ -1,8 +1,9 @@
+// Spouštěj přes ./dev.sh smoke, ten zná porty této kopie.
 // Projde běžící systém přes gateway jako skutečný zákazník: přihlášení, registrace, objednávka, přehled.
 import { randomUUID } from "node:crypto";
 
-const GATEWAY = "http://localhost:4000/";
-const TOKEN_URL = "http://localhost:8180/realms/selfcare/protocol/openid-connect/token";
+const GATEWAY = `http://localhost:${process.env.GATEWAY_PORT ?? 4000}/`;
+const TOKEN_URL = `http://localhost:${process.env.KEYCLOAK_PORT ?? 8180}/realms/selfcare/protocol/openid-connect/token`;
 const TIMEOUT_MS = 60_000;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

@@ -11,5 +11,4 @@ class CustomerServiceApplicationTests {
 	@Test
 	fun contextLoads() {
 	}
-
 }

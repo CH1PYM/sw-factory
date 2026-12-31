@@ -3,8 +3,8 @@
 import http from "k6/http";
 import { check, sleep } from "k6";
 
-const GATEWAY = "http://localhost:4000/";
-const TOKEN_URL = "http://localhost:8180/realms/selfcare/protocol/openid-connect/token";
+const GATEWAY = `http://localhost:${__ENV.GATEWAY_PORT || 4000}/`;
+const TOKEN_URL = `http://localhost:${__ENV.KEYCLOAK_PORT || 8180}/realms/selfcare/protocol/openid-connect/token`;
 const OVERVIEW = "{ me { firstName subscriptions { phoneNumber tariff { name } usage { remainingMb } } } }";
 
 export const options = {

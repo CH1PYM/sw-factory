@@ -42,6 +42,9 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with: { node-version: 24 }
       - run: node tools/check-rules.mjs --base "origin/${{ github.base_ref || 'main' }}"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with: { distribution: temurin, java-version: 25 }
+      - run: ./dev.sh lint
 
   schema:
     runs-on: ubuntu-latest

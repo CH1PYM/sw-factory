@@ -20,15 +20,17 @@ class UsageStore(private val jdbcTemplate: JdbcTemplate, private val jdbc: JdbcC
 	 */
 	fun add(records: List<UsageRecorded>) {
 		if (records.isEmpty()) return
-		jdbcTemplate.execute(ConnectionCallback { connection ->
-			connection.prepareStatement(ADD_SQL).use { statement ->
-				statement.setArray(1, connection.createArrayOf("uuid", records.map { it.recordId }.toTypedArray()))
-				statement.setArray(2, connection.createArrayOf("uuid", records.map { it.subscriptionId }.toTypedArray()))
-				statement.setArray(3, connection.createArrayOf("bigint", records.map { it.usedKb }.toTypedArray()))
-				statement.setArray(4, connection.createArrayOf("timestamptz", records.map { it.occurredAt.toString() }.toTypedArray()))
-				statement.executeUpdate()
-			}
-		})
+		jdbcTemplate.execute(
+			ConnectionCallback { connection ->
+				connection.prepareStatement(ADD_SQL).use { statement ->
+					statement.setArray(1, connection.createArrayOf("uuid", records.map { it.recordId }.toTypedArray()))
+					statement.setArray(2, connection.createArrayOf("uuid", records.map { it.subscriptionId }.toTypedArray()))
+					statement.setArray(3, connection.createArrayOf("bigint", records.map { it.usedKb }.toTypedArray()))
+					statement.setArray(4, connection.createArrayOf("timestamptz", records.map { it.occurredAt.toString() }.toTypedArray()))
+					statement.executeUpdate()
+				}
+			},
+		)
 	}
 
 	fun currentMonth(subscriptionIds: Collection<UUID>, ownerUserId: String): List<MonthlyUsage> =

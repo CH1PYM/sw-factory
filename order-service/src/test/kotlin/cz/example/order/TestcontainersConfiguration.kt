@@ -21,5 +21,4 @@ class TestcontainersConfiguration {
 	fun postgresContainer(): PostgreSQLContainer {
 		return PostgreSQLContainer(DockerImageName.parse("postgres:18-alpine"))
 	}
-
 }
