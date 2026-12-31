@@ -107,15 +107,18 @@ Lekce jsou podrobně popsané a pokusy z nich vyzkoušené. Známé nedostatky s
 
 ## Fáze 2: agentic software factory
 
-Kód a testy, o které se agent může opřít, už existují, takže se dá začít.
+Jde o dvě vrstvy. **Harness** je projekt připravený tak, aby v něm agent pracoval spolehlivě: pravidla, kontroly, viditelné chyby. **Dispečer** je program, který agentům rozdává úkoly. Nejdřív harness, protože bez něj by dispečer jen rychleji vyráběl špatné změny.
 
-1. **Kontext:** `CLAUDE.md` v kořeni `o2/` s pravidly výše, příkazy a hranicemi služeb.
-2. **Životní cyklus:** zadání → plán → implementace → testy → review → pull request. Člověk schvaluje zadání a merge.
-3. **Automatické brány:** testy, kontrola schémat, statická analýza, bezpečnost. Agent je nesmí obejít.
-4. **Měření:** kolik úkolů projde napoprvé, kolik review vrátí, cena a čas na úkol.
-5. **Pokus pro kolegu:** stejných 5 až 10 úkolů s pravidly a bez nich, porovnat výsledky.
+| # | Krok | Stav |
+|---|---|---|
+| 1 | **Kontext:** krátký rozcestník `CLAUDE.md`, podrobnosti v dokumentaci | hotovo |
+| 2 | **Životní cyklus:** `docs/agents/workflow.md`, člověk schvaluje zadání a sloučení | sepsáno, nevyzkoušeno |
+| 3 | **Kontroly:** `./dev.sh check` a `smoke`, stejné kontroly v CI | běží lokálně; vynucení v CI čeká na GitHub |
+| 4 | **První skutečné úkoly** podle postupu, s měřením | úkoly čekají na schválení v `.scratch/` |
+| 5 | **Dispečer:** vlastní malá obdoba [Symphony](https://github.com/openai/symphony) v Kotlinu | potom |
+| 6 | **Pokus pro kolegu:** 5 až 10 stejných úkolů s pravidly a bez nich | potom |
 
-Právě bod 5 je dobrá věc, kterou můžeš přinést: naměřený podklad pro firemní standard.
+Právě bod 6 je dobrá věc, kterou můžeš přinést: naměřený podklad pro firemní standard.
 
 ### Úkoly pro agenty
 
@@ -125,7 +128,7 @@ Až bude software factory stát, opraví se v ní to, co ve fázi 1 chybí:
 - hlídání dead-letter topiců a vracení zpráv ke zpracování
 - číslo verze v událostech, aby starší nepřepsala novější
 - zátěž 600 dotazů/s s více instancemi a pomalý start služeb
-- automatický test celé cesty přes gateway
+- průchod přes gateway (`./dev.sh smoke`) spouštět i v CI
 - první běh CI na GitHubu a nasazení do Kubernetes
 
 ## Na co se zeptat kolegy

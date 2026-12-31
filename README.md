@@ -42,10 +42,16 @@ Token platí 5 minut. Pro další objednávku změň `requestId`.
 | Grafana (metriky, stopy) | `http://localhost:3000`, `admin`/`admin` |
 | Keycloak | `http://localhost:8180`, `admin`/`admin` |
 
-Všechny testy:
+Všechny kontroly jako v CI:
 
 ```bash
-./dev.sh test
+./dev.sh check
+```
+
+Průchod běžícího systému od přihlášení po přehled:
+
+```bash
+./dev.sh smoke
 ```
 
 Vypnutí, smaže i data:
@@ -58,5 +64,6 @@ Vypnutí, smaže i data:
 
 - **Začni tady:** [průvodce celým projektem na jednom příkladu](customer-service/docs/PRUVODCE.md)
 - **[Plán](customer-service/docs/PLAN.md)** a **[slovník pojmů](GLOSSARY.md)**
+- **Práce s agenty:** [pravidla](CLAUDE.md), [postup od zadání po schválení](docs/agents/workflow.md), [hledání chyb](docs/agents/debugging.md), úkoly jsou v `.scratch/`
 - **Lekce**, co vzniklo a proč: [1 základ](customer-service/docs/tutorial/01-customer-service.md), [2 outbox](customer-service/docs/tutorial/02-kafka-outbox.md), [3 objednávky](customer-service/docs/tutorial/03-order-service.md), [4 gateway](customer-service/docs/tutorial/04-federation-gateway.md), [5 přihlášení](customer-service/docs/tutorial/05-prihlaseni.md), [6 spotřeba](customer-service/docs/tutorial/06-usage-service.md), [7 provoz](customer-service/docs/tutorial/07-provoz.md), [8 CI](customer-service/docs/tutorial/08-ci-nasazeni.md)
 - **Jak to funguje:** [Kafka](customer-service/docs/technicky/kafka.md), [PostgreSQL](customer-service/docs/technicky/postgresql.md), [Kotlin a Spring](customer-service/docs/technicky/kotlin-spring.md), [GraphQL Federation](customer-service/docs/technicky/graphql-federation.md), [bezpečnost](customer-service/docs/technicky/bezpecnost.md), [provoz](customer-service/docs/technicky/provoz.md)
