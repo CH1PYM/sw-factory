@@ -17,10 +17,11 @@ Každá změna se má sama otestovat, zabalit a být připravená k nasazení. A
 
 ```
 pull request ─┬─ service    4× souběžně: testy → image
+              ├─ rules      pravidla projektu (outbox, migrace, vypnuté testy…)
               ├─ schema     schémata jdou složit a nerozbijí klienty
               └─ manifests  soubory pro Kubernetes jsou platné
 
-main ─────────── totéž a navíc se image publikuje
+main ─────────── totéž a po úspěchu všeho publish vydá image
 ```
 
 `.github/workflows/ci.yaml`, testy a image:
@@ -31,29 +32,40 @@ strategy:
   matrix:
     service: [customer-service, order-service, usage-service, network-simulator]
 env:
-  IMAGE: ghcr.io/${{ github.repository }}/${{ matrix.service }}:${{ github.sha }}
+  IMAGE: ${{ matrix.service }}:${{ github.sha }}
 steps:
-  - uses: actions/checkout@v7
-  - uses: actions/setup-java@v6
+  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+  - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
     with: { distribution: temurin, java-version: 25 }
-  - uses: gradle/actions/setup-gradle@v6
+  - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
   # Testcontainers si PostgreSQL a Kafku spustí samy, runner má Docker.
   - run: ./gradlew build
     working-directory: ${{ matrix.service }}
   - name: Image
     run: docker build -f infra/Dockerfile -t "$IMAGE" ${{ matrix.service }}/build/libs
-  - name: Publikovat image
-    if: github.ref == 'refs/heads/main'
-    run: |
-      echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-      docker push "$IMAGE"
 ```
 
 - **`matrix`** spustí stejný postup pro každou službu zvlášť a souběžně.
 - **`fail-fast: false`**: chyba v jedné službě nezastaví ostatní, takže uvidíš všechny problémy najednou.
 - **Testy potřebují jen Docker.** PostgreSQL a Kafku si spustí Testcontainers, stejně jako u tebe.
 - **Značka image je commit** (`github.sha`), ne `latest`. Vždy je jasné, co běží, a jde se vrátit ke konkrétní verzi.
-- **Publikuje se jen z `main`.** Pull request image pouze sestaví.
+- **Akce jsou připnuté na commit.** Značku `v7` může její autor kdykoli přesunout na jiný kód, commit ne.
+
+Publikování má vlastní úlohu:
+
+```yaml
+# Právo publikovat má jen tahle úloha a běží až po sloučení, nikdy na kódu z pull requestu.
+publish:
+  if: github.ref == 'refs/heads/main'
+  needs: [service, rules, schema, manifests]
+  runs-on: ubuntu-latest
+  timeout-minutes: 10
+  permissions:
+    contents: read
+    packages: write
+```
+
+Právo zapisovat image dostane jen tahle úloha. Testy spouští kód z pull requestu, a kdyby ho měly taky, mohl by cizí kód vydat vlastní image. U změn od agentů to platí dvojnásob.
 
 ## Krok 2: ochrana klientů
 
@@ -142,11 +154,13 @@ Chybí gateway, databáze a Kafka. Ty ve firmě obvykle dodává platforma.
 
 Všechno z CI, co jde spustit bez GitHubu.
 
-**1. Testy** (ve složce `o2/`):
+**1. Všechny kontroly jedním příkazem** (ve složce `o2/`):
 
 ```bash
-./dev.sh test
+./dev.sh check
 ```
+
+Další body jsou jeho části zvlášť.
 
 **2. Kontrola schémat:**
 

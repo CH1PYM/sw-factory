@@ -125,7 +125,13 @@ class OrderFlowTests(
 			.variable("r", requestId).execute().path("orderSubscription").entity(PlacedOrder::class.java).get()
 
 	private fun change(tester: GraphQlTester, subscriptionId: String) =
-		tester.document("mutation(${'$'}r: ID!, ${'$'}s: ID!) { changeTariff(input: {requestId: ${'$'}r, subscriptionId: ${'$'}s, tariffCode: \"MAX\"}) { id status subscriptionId } }")
+		tester.document(
+			"""
+			mutation(${'$'}r: ID!, ${'$'}s: ID!) {
+			  changeTariff(input: {requestId: ${'$'}r, subscriptionId: ${'$'}s, tariffCode: "MAX"}) { id status subscriptionId }
+			}
+			""",
+		)
 			.variable("r", UUID.randomUUID()).variable("s", subscriptionId).execute()
 
 	private fun changeTariff(subscriptionId: String) =
