@@ -1,6 +1,6 @@
 # Hledání chyby v běžícím systému
 
-Příkazy spouštěj v kořeni repozitáře po `./dev.sh up`. Začni u `./dev.sh smoke`, řekne ti, který krok selhal.
+Příkazy spouštěj v kořeni repozitáře po `./dev.sh up`. Začni u `./dev.sh smoke`, řekne ti, který krok selhal. Příkazy `docker compose -f infra/compose.yaml` se v každém worktree týkají jeho vlastní kopie.
 
 ## Logy
 

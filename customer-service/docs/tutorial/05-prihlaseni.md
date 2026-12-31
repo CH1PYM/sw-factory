@@ -65,7 +65,7 @@ fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
 
 ```yaml
 # iss v tokenu je adresa pro prohlížeč, klíče si služba stahuje vnitřní sítí.
-SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/selfcare
+SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:${KEYCLOAK_PORT:-8180}/realms/selfcare
 SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/selfcare/protocol/openid-connect/certs
 SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES: selfcare-api
 ```

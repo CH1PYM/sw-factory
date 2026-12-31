@@ -54,6 +54,8 @@ Průchod běžícího systému od přihlášení po přehled:
 ./dev.sh smoke
 ```
 
+Druhá kopie systému vedle téhle vznikne v novém `git worktree`, porty dostane sama. Víc v [postupu](docs/agents/workflow.md).
+
 Vypnutí, smaže i data:
 
 ```bash

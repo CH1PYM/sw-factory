@@ -113,7 +113,9 @@ Jde o dvě vrstvy. **Harness** je projekt připravený tak, aby v něm agent pra
 |---|---|---|
 | 1 | **Kontext:** krátký rozcestník `CLAUDE.md`, podrobnosti v dokumentaci | hotovo |
 | 2 | **Životní cyklus:** `docs/agents/workflow.md`, člověk schvaluje zadání a sloučení | sepsáno, nevyzkoušeno |
-| 3 | **Kontroly:** `./dev.sh check` a `smoke`, stejné kontroly v CI | běží lokálně; vynucení v CI čeká na GitHub |
+| 3 | **Kontroly:** `./dev.sh check` a `smoke`, styl a stavba kódu, agent `reviewer` | hotovo, jen v místním Gitu |
+| 3b | **Oddělené kopie:** každý git worktree má vlastní běžící systém | hotovo |
+| 3c | **Průběžný úklid** a vynucení kontrol přes GitHub | odloženo |
 | 4 | **První skutečné úkoly** podle postupu, s měřením | úkoly čekají na schválení v `.scratch/` |
 | 5 | **Dispečer:** vlastní malá obdoba [Symphony](https://github.com/openai/symphony) v Kotlinu | potom |
 | 6 | **Pokus pro kolegu:** 5 až 10 stejných úkolů s pravidly a bez nich | potom |

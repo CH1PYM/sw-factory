@@ -26,12 +26,30 @@ agent       ČLOVĚK       agent       agent          stroj     jiný agent    �
 
 1. **Zadání.** Podle `ticket-template.md`. Kritéria jsou chování, které jde ověřit testem, ne popis kódu.
 2. **Plán.** Agent přečte úkol a dotčený kód a do `## Comments` napíše nejvýš deset řádků: co změní, jaký test to dokáže, co je riskantní. Když narazí na rozhodnutí, které v zadání není a špatná volba by byla drahá, nastaví `needs-info` a skončí.
-3. **Kód.** Vlastní větev `<číslo>-<název>`. Nejdřív test, který selže, potom změna. Nic navíc mimo zadání, jiné nálezy zapíše jako nový úkol s `needs-triage`.
+3. **Kód.** Vlastní větev a kopie projektu, viz níže. Nejdřív test, který selže, potom změna. Nic navíc mimo zadání, jiné nálezy zapíše jako nový úkol s `needs-triage`.
 4. **Kontroly.** `./dev.sh check`, při změně toku mezi službami i `up` a `smoke`.
-5. **Review.** Jiný agent v čistém kontextu, který dostane jen úkol a rozdíl proti `main`. Autor svou práci neschvaluje.
+5. **Review.** Autor uloží změnu do Gitu, spustí `./dev.sh review` a zavolá agenta `reviewer`. Předá mu jen cestu k úkolu, ne vlastní shrnutí, aby ho neovlivnil. Kontrolor umí jen číst. Verdikt autor zapíše do `## Comments` celý, i s nálezy, se kterými nesouhlasí.
 6. **Předání.** Agent vyplní `## Výsledek`, nastaví `in-review` a skončí.
 
 **Kdy přestat:** když stejná kontrola selže třikrát po sobě, nebo review vrátí změnu podruhé. Další pokusy většinou jen přidávají kód. Zapiš, co nefunguje, a předej to člověku.
+
+## Vlastní kopie pro každý úkol
+
+```bash
+git worktree add ../o2-<název> -b <název>
+```
+
+Agent pak pracuje v nové složce. Při prvním příkazu `./dev.sh` dostane číslo a s ním vlastní kontejnery, data a porty, takže víc agentů si nepřekáží. Jeden běžící systém zabere několik GB paměti, zároveň jich proto pouštěj jen pár. Testy a `check` běžící systém nepotřebují.
+
+Po sloučení kopii ukliď. Nejdřív vypni kontejnery, potom odstraň složku:
+
+```bash
+(cd ../o2-<název> && ./dev.sh down)
+```
+
+```bash
+git worktree remove ../o2-<název>
+```
 
 ## Na co se dívá review
 

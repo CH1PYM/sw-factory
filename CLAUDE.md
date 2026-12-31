@@ -33,17 +33,20 @@ Spouštěj v kořeni repozitáře.
 |---|---|
 | `./dev.sh rules` | pravidla projektu, asi vteřina |
 | `(cd order-service && ./gradlew test --tests '*OrderFlowTests')` | jedna třída testů |
-| `./dev.sh check` | všechno, co kontroluje CI |
+| `./dev.sh format` | srovná styl Kotlinu |
+| `./dev.sh check` | všechny kontroly |
+| `./dev.sh review` | připraví změnu pro agenta `reviewer` |
 | `./dev.sh up`, `./dev.sh smoke` | spustí systém a projde ho přes gateway |
 | `npm --prefix gateway run compose` | po každé změně `schema.graphqls` |
 
-`./dev.sh down` smaže i data. Systém má pevné porty, na jednom počítači běží jen jednou. Testy si spouští vlastní kontejnery, takže mohou běžet souběžně.
+`./dev.sh down` smaže i data této kopie. Každý git worktree má vlastní kopii systému s jinými porty, vypíše je `./dev.sh up`. Porty v dokumentaci platí pro hlavní složku.
 
 ## Pravidla
 
 Hvězdička znamená, že pravidlo hlídá `./dev.sh rules` nebo `check`.
 
-- Služba nesahá do databáze jiné služby a přímo ji nevolá. Data dostane událostí.
+- Služba nesahá do databáze jiné služby a přímo ji nevolá.* Data dostane událostí.
+- Balíčky se používají jen jedním směrem a controller nesahá na databázi.* Povolené směry jsou v `tools/check-rules.mjs`.
 - Událost jde přes `Outbox` ve stejné transakci jako změna.*
 - Příjemce z Kafky zvládne stejnou zprávu dvakrát.
 - Hotová migrace se nemění, přidá se nová.* Změna s daty jde po krocích: nepovinný sloupec, doplnit, zpovinnit.
@@ -61,8 +64,9 @@ Když pravidlo překáží, neobcházej ho ani neupravuj kontrolu. Napiš proč 
 1. Nové chování má test, který bez změny selže.
 2. `./dev.sh check` prošel. Když ne, napiš to i s výpisem.
 3. Při změně toku mezi službami prošel i `./dev.sh smoke`.
-4. Dotčená dokumentace odpovídá kódu, včetně ukázek v `docs/tutorial/`.
-5. Změna je na vlastní větvi. Do `main` slučuje člověk.
+4. Agent `reviewer` vrátil `V POŘÁDKU`. Předej mu jen cestu k úkolu.
+5. Dotčená dokumentace odpovídá kódu, včetně ukázek v `docs/tutorial/`.
+6. Změna je na vlastní větvi. Do `main` slučuje člověk.
 
 ## Agent skills
 
