@@ -71,6 +71,19 @@ check() {
   return $failed
 }
 
+# Připraví změnu pro kontrolora, který sám nemůže nic spouštět.
+review() {
+  if [ -n "$(git status --porcelain)" ]; then
+    echo "Nejdřív ulož změny do Gitu, jinak by je kontrolor neviděl:" >&2
+    git status --short >&2
+    return 1
+  fi
+  mkdir -p .review
+  git diff "$1...HEAD" >.review/change.diff
+  [ -s .review/change.diff ] || { echo "Proti $1 tu není žádná změna." >&2; return 1; }
+  git diff --stat "$1...HEAD"
+}
+
 case "${1:-}" in
   build) gradle_all bootJar ;;
   up)
@@ -86,6 +99,7 @@ case "${1:-}" in
   check) check "${2:-main}" ;;
   lint) ktlint check ;;
   format) ktlint format ;;
+  review) review "${2:-main}" ;;
   smoke) node tools/smoke.mjs ;;
   token)
     curl -sf "http://localhost:${KEYCLOAK_PORT:-8180}/realms/selfcare/protocol/openid-connect/token" \
@@ -101,6 +115,7 @@ Použití: $0 <příkaz>
   smoke          projde běžící systém přes gateway
   rules [větev]  pravidla projektu, asi vteřina
   check [větev]  všechny kontroly jako v CI, porovnává s větví (main)
+  review [větev] připraví rozdíl pro agenta kontrolora
   lint           styl Kotlinu
   format         opraví styl, co jde opravit samo
   test           jen testy služeb

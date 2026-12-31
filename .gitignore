@@ -2,3 +2,5 @@
 node_modules/
 # Číslo a porty této kopie, zapisuje dev.sh
 infra/.env
+# Podklad pro kontrolora z ./dev.sh review
+.review/
